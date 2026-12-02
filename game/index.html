@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Bridgewords — find the word that bridges them</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14101f; color: #f5f1ff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .hidden { display: none !important; }
+  #app { max-width: 980px; margin: 0 auto; padding: 28px 32px 20px; box-sizing: border-box; }
+  h1 { font-size: 64px; letter-spacing: 6px; margin: 6px 0 0; text-align: center; }
+  h1 .bridge { color: #7ee081; }
+  .tagline { text-align: center; color: #b8aed6; font-size: 20px; margin: 4px 0 18px; }
+  .panel { background: #221c33; border: 2px solid #4a3f6b; border-radius: 16px; padding: 18px 26px; }
+  .panel h2 { margin: 0 0 8px; font-size: 22px; color: #ffd166; }
+  .panel p, .panel li { font-size: 17px; line-height: 1.45; color: #f5f1ff; }
+  .panel ul { margin: 6px 0 0; padding-left: 22px; }
+  .example { text-align: center; font-size: 24px; margin: 16px 0 4px; }
+  .example b { color: #ffd166; }
+  .example .ok { color: #7ee081; font-weight: 700; }
+  .big-button { display: block; margin: 20px auto 6px; padding: 14px 54px; font-size: 24px;
+    font-weight: 700; color: #14101f; background: #ffd166; border: none; border-radius: 12px;
+    cursor: pointer; }
+  .big-button:hover { background: #ffe08a; }
+  #best-line { text-align: center; color: #b8aed6; font-size: 16px; margin: 4px 0 0; }
+  .hud { display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 22px; font-weight: 700; margin: 8px 0 10px; }
+  .hud .score { color: #ffd166; }
+  .timer { height: 16px; background: #221c33; border: 1px solid #4a3f6b; border-radius: 8px;
+    overflow: hidden; }
+  #timer-fill { height: 100%; width: 100%; background: #ffd166; }
+  #timer-fill.low { background: #ff6b6b; }
+  #timer-text { text-align: right; color: #b8aed6; font-size: 15px; margin-top: 2px; }
+  .puzzle { display: flex; align-items: center; justify-content: center; gap: 18px;
+    margin: 34px 0 10px; }
+  .anchor { font-size: 52px; font-weight: 800; letter-spacing: 2px; color: #ffd166;
+    background: #221c33; border: 2px solid #4a3f6b; border-radius: 14px; padding: 14px 26px; }
+  .gap { font-size: 40px; color: #b8aed6; }
+  #guess { font-size: 40px; font-weight: 800; letter-spacing: 2px; text-align: center;
+    width: 300px; padding: 14px 10px; color: #14101f; background: #f5f1ff;
+    border: 3px solid #6c5ce7; border-radius: 14px; outline: none; text-transform: uppercase; }
+  #guess:focus { border-color: #ffd166; }
+  #guess.shake { animation: shake 0.4s; border-color: #ff6b6b; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-9px); }
+    50% { transform: translateX(8px); } 75% { transform: translateX(-5px); } }
+  #hint-letter { text-align: center; color: #ffd166; font-size: 18px; min-height: 24px; margin-top: 6px; }
+  .feedback { text-align: center; font-size: 21px; min-height: 30px; margin: 8px 0; font-weight: 600; }
+  .feedback.good { color: #7ee081; }
+  .feedback.bad { color: #ff6b6b; }
+  .feedback.hint, .feedback.skip { color: #b8aed6; }
+  #solved-line { text-align: center; font-size: 24px; font-weight: 800; color: #7ee081;
+    min-height: 32px; margin: 4px 0 10px; }
+  .controls { display: flex; gap: 14px; justify-content: center; margin-top: 6px; }
+  .controls button { padding: 11px 26px; font-size: 18px; font-weight: 700; color: #f5f1ff;
+    background: #6c5ce7; border: 2px solid #8f7ff5; border-radius: 10px; cursor: pointer; }
+  .controls button:hover { background: #7d6df0; }
+  .controls button.ghost { background: #221c33; border-color: #4a3f6b; }
+  .keys { text-align: center; color: #b8aed6; font-size: 15px; margin-top: 18px; }
+  .end-score { text-align: center; font-size: 76px; font-weight: 800; color: #ffd166; margin: 6px 0 2px; }
+  .stats { display: flex; gap: 16px; justify-content: center; margin: 14px 0; }
+  .stat { background: #221c33; border: 2px solid #4a3f6b; border-radius: 12px;
+    padding: 12px 22px; text-align: center; min-width: 130px; }
+  .stat .num { font-size: 30px; font-weight: 800; }
+  .stat .lbl { font-size: 14px; color: #b8aed6; }
+  #end-title { text-align: center; font-size: 44px; margin: 10px 0 0; }
+  #end-blurb { text-align: center; color: #b8aed6; font-size: 18px; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="screen-title">
+    <h1>BRIDGE<span class="bridge">WORDS</span></h1>
+    <p class="tagline">Two words. One missing link. Find the bridge.</p>
+    <div class="panel">
+      <h2>How to play</h2>
+      <p><b>The twist:</b> every round gives you TWO anchor words with a gap between them.
+      Guess the ONE bridge word that makes a real compound word with <i>both</i> anchors.</p>
+      <p class="example"><b>FIRE</b> ___ <b>HOUSE</b> &nbsp;→&nbsp; <span class="ok">WORK</span> &nbsp;=&nbsp; <span class="ok">FIREWORK + WORKHOUSE</span></p>
+      <ul>
+        <li><b>10 rounds</b>, 25 seconds each. Type the bridge and press <b>Enter</b>.</li>
+        <li><b>Score:</b> 100 points per bridge + a speed bonus, multiplied by your streak.</li>
+        <li><b>Wrong guess:</b> −5 seconds, no life lost. <b>Hint</b> reveals the first letter (−25 pts). <b>Skip</b> breaks your streak.</li>
+        <li><b>Controls:</b> keyboard to type + Enter, or click the buttons. Space starts the game.</li>
+      </ul>
+    </div>
+    <button id="start-button" class="big-button" type="button">▶&nbsp; Start bridging</button>
+    <p id="best-line"></p>
+  </section>
+
+  <section id="screen-play" class="hidden">
+    <div class="hud">
+      <span class="score">Score <span id="score-value">0</span></span>
+      <span id="round-value">Round 1/10</span>
+      <span id="streak-value">🔥 0</span>
+    </div>
+    <div class="timer"><div id="timer-fill"></div></div>
+    <div id="timer-text">25s</div>
+    <div class="puzzle">
+      <span id="anchor-left" class="anchor">FIRE</span>
+      <span class="gap">+</span>
+      <input id="guess" type="text" autocomplete="off" autocapitalize="characters"
+        maxlength="12" placeholder="BRIDGE" aria-label="Bridge word">
+      <span class="gap">+</span>
+      <span id="anchor-right" class="anchor">HOUSE</span>
+    </div>
+    <div id="hint-letter"></div>
+    <div id="feedback" class="feedback"></div>
+    <div id="solved-line" class="hidden"></div>
+    <div class="controls">
+      <button id="hint-button" type="button">💡 Hint (−25)</button>
+      <button id="skip-button" type="button" class="ghost">Skip ⏭</button>
+      <button id="next-button" type="button" class="hidden">Next round →</button>
+    </div>
+    <p class="keys">Type the bridge word, press Enter — Hint reveals the first letter, Skip breaks your streak.</p>
+  </section>
+
+  <section id="screen-end" class="hidden">
+    <h2 id="end-title">Good bridging!</h2>
+    <p id="end-blurb"></p>
+    <div class="end-score"><span id="final-score">0</span></div>
+    <p style="text-align:center; color:#b8aed6; margin:0;">final score</p>
+    <div class="stats">
+      <div class="stat"><div class="num" id="final-solved">0 / 10</div><div class="lbl">bridges found</div></div>
+      <div class="stat"><div class="num" id="final-accuracy">0%</div><div class="lbl">accuracy</div></div>
+      <div class="stat"><div class="num" id="final-streak">0</div><div class="lbl">best streak</div></div>
+      <div class="stat"><div class="num" id="final-best">0</div><div class="lbl">best score</div></div>
+    </div>
+    <button id="play-again" class="big-button" type="button">↻&nbsp; Play again</button>
+    <p class="keys">Press Space or Enter to play again.</p>
+  </section>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
